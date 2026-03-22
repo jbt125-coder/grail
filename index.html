@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<title>Quest for the Holy Grail</title>
+<style>
+  :root {
+    --gold:#ffd700; --blood:#c41e3a; --sky:#6ab0d4; --grass:#2d7a45;
+    --night:#0c0c1e; --parchment:#f5e6c8; --ink:#2a1a0a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:"Courier New",monospace;}
+
+/* TITLE */
+#title{
+position:fixed;inset:0;z-index:9999;
+background:radial-gradient(ellipse at 50% 40%,#1a1a3a 0%,#000 100%);
+display:flex;flex-direction:column;justify-content:center;align-items:center;
+text-align:center;padding:30px;
+}
+#title-sub{font-size:clamp(0.9rem,3.5vw,1.1rem);color:#aaa;letter-spacing:4px;text-transform:uppercase;margin-bottom:16px;}
+#title h1{
+font-size:clamp(2.4rem,10vw,5rem);color:var(–gold);
+text-shadow:0 0 40px rgba(255,215,0,0.6),4px 4px 0 #000;
+line-height:1.1;margin-bottom:8px;
+}
+#title-sub2{font-size:clamp(0.8rem,3vw,1rem);color:#888;font-style:italic;margin-bottom:36px;}
+#tap-start{
+font-size:clamp(1rem,4vw,1.3rem);color:var(–gold);font-weight:bold;letter-spacing:2px;
+animation:pulse 1.6s ease-in-out infinite;
+border:2px solid var(–gold);padding:14px 32px;border-radius:4px;
+background:rgba(255,215,0,0.08);
+}
+#title-stars{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(–d,3s) ease-in-out infinite var(–delay,0s);}
+@keyframes twinkle{0%,100%{opacity:0.1}50%{opacity:0.9}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.97)}}
+
+/* GAME */
+#game{display:none;flex-direction:column;height:100%;}
+#canvas-wrap{flex:1;position:relative;overflow:hidden;}
+canvas#scene-canvas{display:block;width:100%;height:100%;image-rendering:pixelated;}
+
+/* HUD overlay */
+#hud{
+position:absolute;top:0;left:0;right:0;
+display:flex;justify-content:space-between;align-items:flex-start;
+padding:10px 14px;pointer-events:none;z-index:100;
+}
+#hp-bar-wrap{display:flex;flex-direction:column;gap:3px;}
+#hp-label{font-size:11px;color:var(–gold);letter-spacing:2px;}
+#hp-bar{width:120px;height:10px;background:#333;border:2px solid var(–gold);border-radius:2px;overflow:hidden;}
+#hp-fill{height:100%;background:linear-gradient(90deg,#c00,#f44);transition:width 0.3s;}
+#scene-title{
+position:absolute;top:10px;left:50%;transform:translateX(-50%);
+font-size:clamp(11px,3vw,14px);color:var(–gold);letter-spacing:3px;
+text-shadow:2px 2px #000;pointer-events:none;z-index:100;text-align:center;
+text-transform:uppercase;
+}
+#score-display{font-size:clamp(12px,3.5vw,15px);color:var(–gold);text-shadow:2px 2px #000;}
+
+/* FLOATING QUOTES */
+.fquote{
+position:absolute;background:rgba(255,255,255,0.95);color:#111;
+padding:7px 13px;border-radius:10px;border:2.5px solid #000;
+font-weight:bold;font-size:clamp(11px,3.2vw,14px);
+white-space:nowrap;z-index:200;pointer-events:none;
+animation:floatUp 2.8s forwards;max-width:80%;white-space:normal;text-align:center;
+}
+.fquote.insult{background:#ff4444;color:#fff;border-color:#800;animation:floatUp 2.2s forwards;}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0)}80%{opacity:1}100%{transform:translateY(-100px);opacity:0}}
+
+/* STUN FLASH */
+#stun-overlay{
+position:absolute;inset:0;background:rgba(255,255,0,0.35);
+z-index:150;pointer-events:none;display:none;
+animation:stunFlash 0.5s forwards;
+}
+@keyframes stunFlash{0%{opacity:1}100%{opacity:0}}
+
+/* SIMON SAYS UI */
+#ni-ui{
+position:absolute;inset:15% 5%;background:rgba(10,10,20,0.95);
+border:3px solid var(–gold);border-radius:12px;
+display:none;flex-direction:column;align-items:center;justify-content:center;
+gap:14px;z-index:300;padding:20px;text-align:center;
+}
+#ni-prompt{color:var(–gold);font-size:clamp(13px,4vw,16px);font-weight:bold;}
+#ni-sequence{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:44px;align-items:center;}
+.ni-btn{
+background:#222;color:#eee;border:3px solid #555;border-radius:8px;
+font-size:clamp(1rem,5vw,1.3rem);font-weight:bold;padding:10px 16px;
+font-family:inherit;
+}
+.ni-btn.lit{background:#800080;border-color:#d060d0;color:#fff;transform:scale(1.1);}
+.ni-btn.wrong{background:#800;border-color:#f00;}
+#ni-btns{display:flex;gap:14px;justify-content:center;}
+
+/* BRIDGE TRIVIA */
+#bridge-ui{
+position:absolute;inset:10% 4%;background:rgba(10,10,20,0.96);
+border:3px solid var(–gold);border-radius:12px;
+display:none;flex-direction:column;align-items:center;
+gap:12px;z-index:300;padding:20px;
+}
+#bridge-q{color:#fff;font-size:clamp(13px,4vw,16px);text-align:center;line-height:1.5;}
+.bridge-opt{
+width:100%;padding:12px;background:#222;color:#eee;
+border:2px solid #555;border-radius:8px;font-size:clamp(13px,4vw,15px);
+font-family:inherit;text-align:left;
+}
+.bridge-opt:active{background:#444;}
+
+/* CONTROLS */
+#controls{
+height:clamp(170px,30vw,220px);background:#0d0d0d;
+border-top:3px solid var(–gold);
+display:grid;grid-template:“l a r” 1fr / 1fr 1.4fr 1fr;gap:10px;padding:10px;
+}
+.ctrl-btn{
+background:#181818;color:#eee;border:3px solid #444;border-radius:14px;
+font-size:clamp(1rem,5vw,1.3rem);font-weight:bold;font-family:inherit;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+line-height:1.2;
+}
+.ctrl-btn span{font-size:clamp(0.65rem,2.5vw,0.75rem);color:#888;letter-spacing:1px;text-transform:uppercase;}
+.ctrl-btn:active{background:#2a2a2a;transform:scale(0.96);}
+#btn-left{grid-area:l;}
+#btn-action{grid-area:a;background:#1a0505;border-color:var(–blood);font-size:clamp(0.9rem,4vw,1.1rem);}
+#btn-right{grid-area:r;}
+
+/* SCENE BANNER */
+#scene-banner{
+position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+background:rgba(0,0,0,0.85);border:3px solid var(–gold);
+color:var(–gold);font-size:clamp(1rem,5vw,1.5rem);font-weight:bold;
+padding:16px 28px;border-radius:8px;text-align:center;z-index:500;
+display:none;letter-spacing:2px;
+}
+
+/* CUTSCENE CARD */
+#cutscene{
+position:absolute;inset:0;z-index:800;
+background:radial-gradient(ellipse at 50% 60%,#2a1a00,#0a0600);
+display:none;flex-direction:column;align-items:center;justify-content:center;
+padding:28px;text-align:center;
+}
+#cutscene-scroll{
+background:linear-gradient(160deg,#f5e6c8,#e8d4a8);
+border:4px solid #8a6020;border-radius:6px;
+padding:22px 20px 18px;max-width:420px;width:100%;
+box-shadow:0 0 30px rgba(255,180,0,0.3),inset 0 0 20px rgba(180,120,0,0.1);
+position:relative;
+}
+#cutscene-scroll::before,#cutscene-scroll::after{
+content:’’;position:absolute;left:-10px;right:-10px;height:18px;
+background:radial-gradient(ellipse,#c8a050 60%,transparent 100%);
+border-radius:50%;
+}
+#cutscene-scroll::before{top:-9px;}
+#cutscene-scroll::after{bottom:-9px;}
+#cutscene-num{font-size:clamp(0.75rem,3vw,0.9rem);color:#8a6020;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;}
+#cutscene-title{font-size:clamp(1.3rem,6vw,2rem);color:#3a1a00;font-weight:bold;line-height:1.2;margin-bottom:10px;}
+#cutscene-quote{font-size:clamp(0.85rem,3.5vw,1rem);color:#5a3a10;font-style:italic;line-height:1.6;margin-bottom:16px;}
+#cutscene-hint{font-size:clamp(0.75rem,3vw,0.85rem);color:#7a5a20;background:rgba(0,0,0,0.08);padding:8px 12px;border-radius:4px;margin-bottom:14px;}
+#cutscene-countdown{font-size:clamp(2rem,10vw,3.5rem);color:#c80000;font-weight:bold;text-shadow:2px 2px #800;}
+
+/* DUCK INDICATOR */
+#duck-indicator{
+position:absolute;bottom:4px;left:50%;transform:translateX(-50%);
+font-size:clamp(10px,2.8vw,13px);color:rgba(255,255,200,0.85);
+pointer-events:none;z-index:120;letter-spacing:1px;text-align:center;
+text-shadow:1px 1px #000;display:none;
+}
+#btn-action.ducking{background:#004400;border-color:#00aa00;}
+
+/* CREDITS */
+#credits{position:fixed;inset:0;background:#000;color:#fff;text-align:center;overflow:hidden;display:none;z-index:5000;}
+#credits-inner{position:absolute;top:100%;width:100%;padding:40px 20px 200vh;}
+.cred-line{margin:clamp(18px,5vw,26px) 0;font-size:clamp(14px,4vw,19px);line-height:1.5;color:#ccc;}
+.cred-gold{color:var(–gold);font-weight:bold;}
+.cred-moose{color:#7f7;font-style:italic;font-size:0.85em;}
+</style>
+
+</head>
+<body>
+
+<!-- TITLE -->
+
+<div id="title">
+  <div id="title-stars"></div>
+  <div id="title-sub">Monty Python's</div>
+  <h1>Quest for<br>the Holy Grail</h1>
+  <div id="title-sub2">A Very Silly Game for Very Silly Phones</div>
+  <div id="tap-start">TAP ANYWHERE TO BEGIN</div>
+</div>
+
+<!-- GAME -->
+
+<div id="game">
+  <div id="canvas-wrap">
+    <canvas id="scene-canvas"></canvas>
+    <div id="hud">
+      <div id="hp-bar-wrap">
+        <div id="hp-label">ARTHUR HP</div>
+        <div id="hp-bar"><div id="hp-fill" style="width:100%"></div></div>
+      </div>
+      <div id="scene-title"></div>
+      <div id="score-display">0 pts</div>
+    </div>
+    <div id="stun-overlay"></div>
+    <div id="ni-ui">
+      <div id="ni-prompt">The Knights Who Say NI demand you repeat their sequence!</div>
+      <div id="ni-sequence"></div>
+      <div id="ni-btns">
+        <button class="ni-btn ctrl-btn" id="ni-1">NI!</button>
+        <button class="ni-btn ctrl-btn" id="ni-2">NI!</button>
+        <button class="ni-btn ctrl-btn" id="ni-3">NI!</button>
+      </div>
+      <div id="ni-feedback" style="color:#aaa;font-size:13px;min-height:18px;"></div>
+    </div>
+    <div id="bridge-ui">
+      <div style="color:var(--gold);font-weight:bold;font-size:clamp(14px,4vw,17px);">⚔️ BRIDGE OF DEATH ⚔️</div>
+      <div id="bridge-q"></div>
+      <div id="bridge-opts"></div>
+    </div>
+    <div id="scene-banner"></div>
+    <div id="cutscene">
+      <div id="cutscene-scroll">
+        <div id="cutscene-num"></div>
+        <div id="cutscene-title"></div>
+        <div id="cutscene-quote"></div>
+        <div id="cutscene-hint"></div>
+        <div id="cutscene-countdown">3</div>
+      </div>
+    </div>
+    <div id="duck-indicator">🛡️ DUCK (hold action) to dodge HIGH shots • Stand for LOW shots</div>
+  <div id="controls">
+    <button class="ctrl-btn" id="btn-left">←<span>stride</span></button>
+    <button class="ctrl-btn" id="btn-action">⚔️ SWING<span>action</span></button>
+    <button class="ctrl-btn" id="btn-right">→<span>stride</span></button>
+  </div>
+</div>
+
+<!-- CREDITS -->
+
+<div id="credits"><div id="credits-inner"></div></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// AUDIO ENGINE
+// ═══════════════════════════════════════════════════
+let AC = null;
+function initAudio(){ if(!AC) AC = new(window.AudioContext||window.webkitAudioContext)(); }
+function tone(freq, dur=0.12, type='square', vol=0.13, shape=null){
+  if(!AC) return;
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,AC.currentTime);
+  if(shape){ shape.forEach(([t,v])=>o.frequency.setValueAtTime(v,AC.currentTime+t)); }
+  g.gain.setValueAtTime(vol,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(); o.stop(AC.currentTime+dur);
+}
+const SFX = {
+  coconut:  ()=>{ tone(180,0.07,'sine',0.3); setTimeout(()=>tone(160,0.07,'sine',0.25),80); },
+  slash:    ()=>tone(120,0.22,'sawtooth',0.22),
+  hit:      ()=>{ tone(80,0.18,'triangle',0.35); tone(200,0.12,'sawtooth',0.1); },
+  scream:   ()=>tone(700,0.7,'sawtooth',0.09,[[0.1,900],[0.3,600],[0.6,400]]),
+  boom:     ()=>tone(55,0.55,'triangle',0.4,[[0.1,45],[0.3,35]]),
+  ni:       ()=>{ tone(440,0.12,'square',0.15); setTimeout(()=>tone(500,0.12,'square',0.15),130); },
+  correct:  ()=>{ tone(523,0.1,'sine',0.2); setTimeout(()=>tone(659,0.1,'sine',0.2),120); setTimeout(()=>tone(784,0.2,'sine',0.2),240); },
+  wrong:    ()=>{ tone(200,0.3,'sawtooth',0.2); setTimeout(()=>tone(150,0.4,'sawtooth',0.2),280); },
+  cowMoo:   ()=>tone(120,0.5,'triangle',0.25,[[0.1,100],[0.3,80]]),
+  stun:     ()=>{ tone(800,0.15,'square',0.1); tone(300,0.4,'sawtooth',0.08); },
+  taunt:    ()=>tone(380,0.18,'sawtooth',0.12),
+  charge:   ()=>tone(100,0.3,'triangle',0.25,[[0.1,120],[0.2,140]]),
+  victory:  ()=>{
+    [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,0.25,'sine',0.2),i*180));
+  }
+};
+
+// ═══════════════════════════════════════════════════
+// CANVAS & STATE
+// ═══════════════════════════════════════════════════
+const canvas = document.getElementById('scene-canvas');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvas-wrap');
+
+let W=0, H=0;
+function resize(){
+  W = wrap.offsetWidth; H = wrap.offsetHeight;
+  canvas.width = W; canvas.height = H;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const G = {
+  scene: 0,
+  ax: 0.22,
+  ay: 0,
+  hp: 100,
+  score: 0,
+  locked: false,
+  stunned: false,
+  frame: 0,
+  walkDir: 0,
+  walkAnim: 0,
+  swinging: false,
+  swingT: 0,
+  duckHeld: false,
+};
+
+function setHP(v){
+  G.hp = Math.max(0,Math.min(100,v));
+  document.getElementById('hp-fill').style.width = G.hp+'%';
+  document.getElementById('hp-fill').style.background = G.hp>50?'linear-gradient(90deg,#c00,#f44)':G.hp>25?'linear-gradient(90deg,#c80,#fa0)':'linear-gradient(90deg,#600,#c00)';
+}
+function addScore(n){
+  G.score+=n;
+  document.getElementById('score-display').textContent = G.score+' pts';
+}
+
+// ═══════════════════════════════════════════════════
+// CANVAS DRAWING HELPERS
+// ═══════════════════════════════════════════════════
+function drawSky(col1,col2){
+  const grad=ctx.createLinearGradient(0,0,0,H*0.65);
+  grad.addColorStop(0,col1); grad.addColorStop(1,col2);
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+}
+function drawGround(y,col1,col2){
+  const grad=ctx.createLinearGradient(0,y,0,H);
+  grad.addColorStop(0,col1); grad.addColorStop(1,col2);
+  ctx.fillStyle=grad; ctx.fillRect(0,y,W,H-y);
+}
+function drawHill(cx,cy,rx,ry,col){
+  ctx.fillStyle=col;
+  ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,Math.PI,0); ctx.fill();
+}
+function drawCloud(x,y,sz){
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  [[0,0,sz*1.2,sz*0.8],[sz*0.8,-sz*0.4,sz,sz*0.7],[-sz*0.7,-sz*0.3,sz,sz*0.6]].forEach(([dx,dy,rx,ry])=>{
+    ctx.beginPath(); ctx.ellipse(x+dx,y+dy,rx,ry,0,0,Math.PI*2); ctx.fill();
+  });
+}
+function drawCastle(x,y,w,col='#555',accent='#444'){
+  const h=w*1.4;
+  ctx.fillStyle=col;
+  ctx.fillRect(x,y-h,w,h);
+  // battlements
+  ctx.fillStyle=accent;
+  for(let i=0;i<4;i++) ctx.fillRect(x+i*(w/3.5),y-h-w*0.12,w*0.16,w*0.14);
+  // gate
+  ctx.fillStyle='#111';
+  ctx.beginPath(); ctx.arc(x+w/2,y-w*0.25,w*0.18,Math.PI,0); ctx.rect(x+w*0.32,y-w*0.25,w*0.36,w*0.25); ctx.fill();
+  // windows
+  ctx.fillStyle='#ffdd88'; ctx.globalAlpha=0.6;
+  [[0.25,0.6],[0.75,0.6],[0.5,0.35]].forEach(([fx,fy])=>{
+    ctx.beginPath(); ctx.arc(x+w*fx,y-h*fy,w*0.08,Math.PI,0); ctx.rect(x+w*fx-w*0.08,y-h*fy,w*0.16,w*0.1); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+}
+function drawTree(x,y,sz){
+  ctx.fillStyle='#2a5c1a';
+  ctx.beginPath(); ctx.moveTo(x,y-sz*1.5); ctx.lineTo(x-sz*0.7,y); ctx.lineTo(x+sz*0.7,y); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x,y-sz*2); ctx.lineTo(x-sz*0.5,y-sz*0.8); ctx.lineTo(x+sz*0.5,y-sz*0.8); ctx.fill();
+  ctx.fillStyle='#5c3a1e'; ctx.fillRect(x-sz*0.15,y,sz*0.3,sz*0.4);
+}
+
+// ── Arthur the King ──────────────────────────────
+function drawArthur(x,y){
+  const sc = Math.min(W,H*1.5)*0.13;
+  const bx = x*W;
+  // French scene: jump lifts Arthur, duck squishes him
+  const isFrench = G.scene===4;
+  const jumpLift = isFrench ? SCENE_FRENCH.jumpY : 0;
+  const isDucking = isFrench && SCENE_FRENCH.duckT>0;
+  const scY = isDucking ? 0.6 : 1.0;
+  const by = H*0.72 - G.ay - jumpLift;
+  const walk = G.walkAnim;
+  const swing = G.swinging;
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(bx,by+2,sc*0.45*(isDucking?1.4:1),sc*0.1,0,0,Math.PI*2); ctx.fill();
+
+  // Legs (squish down when ducking)
+  ctx.strokeStyle='#111'; ctx.lineWidth=sc*0.18;
+  ctx.lineCap='round';
+  const lleg = Math.sin(walk)*0.35, rleg=-lleg;
+  const legH = sc*0.5*scY;
+  ctx.beginPath(); ctx.moveTo(bx,by-legH*0.6); ctx.lineTo(bx-sc*0.2+Math.sin(lleg)*sc*0.2,by); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx,by-legH*0.6); ctx.lineTo(bx+sc*0.2+Math.sin(rleg)*sc*0.2,by); ctx.stroke();
+
+  // Body (tabard) — scY squishes height
+  const bodyH = sc*0.7*scY, bodyTop = by-sc*1.2*scY;
+  ctx.fillStyle='#ddd';
+  ctx.fillRect(bx-sc*0.28,bodyTop,sc*0.56,bodyH);
+  // Red cross
+  ctx.fillStyle='#c00';
+  ctx.fillRect(bx-sc*0.07,bodyTop+sc*0.02,sc*0.14,bodyH-sc*0.04);
+  ctx.fillRect(bx-sc*0.27,bodyTop+bodyH*0.3,sc*0.54,sc*0.14*scY);
+
+  // Arms
+  const armSwing = swing ? Math.sin(G.swingT*Math.PI)*1.2 : Math.sin(walk)*0.3;
+  ctx.strokeStyle='#bbb'; ctx.lineWidth=sc*0.15;
+  const armY = bodyTop+sc*0.15;
+  // Left arm
+  ctx.beginPath(); ctx.moveTo(bx-sc*0.26,armY); ctx.lineTo(bx-sc*0.5-Math.sin(armSwing)*sc*0.1,armY+sc*0.4*scY); ctx.stroke();
+  // Right arm + sword
+  const rx=bx+sc*0.26, ry2=armY;
+  const sa = armSwing;
+  ctx.beginPath(); ctx.moveTo(rx,ry2); ctx.lineTo(rx+Math.cos(sa)*sc*0.45,ry2+Math.sin(sa)*sc*0.45); ctx.stroke();
+  if(swing){
+    ctx.strokeStyle='#ccc'; ctx.lineWidth=sc*0.06;
+    const ex=rx+Math.cos(sa)*sc*0.45, ey=ry2+Math.sin(sa)*sc*0.45;
+    ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ex+Math.cos(sa)*sc*0.65,ey+Math.sin(sa)*sc*0.65); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,200,0.9)';
+    ctx.beginPath(); ctx.arc(ex+Math.cos(sa)*sc*1.0,ey+Math.sin(sa)*sc*1.0,sc*0.07,0,Math.PI*2); ctx.fill();
+  }
+
+  // Head (rises less when ducking)
+  const headY = bodyTop-sc*0.3*scY;
+  ctx.fillStyle='#f0d0a0';
+  ctx.beginPath(); ctx.arc(bx,headY,sc*0.28,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#8a6040'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#222';
+  ctx.fillRect(bx-sc*0.1,headY-sc*0.06,sc*0.06,sc*0.06);
+  ctx.fillRect(bx+sc*0.04,headY-sc*0.06,sc*0.06,sc*0.06);
+  ctx.strokeStyle='#8a6040'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(bx,headY+sc*0.07,sc*0.08,0.1,Math.PI-0.1); ctx.stroke();
+
+  // Crown
+  ctx.fillStyle='#ffd700';
+  const crY = headY-sc*0.26;
+  ctx.beginPath();
+  ctx.moveTo(bx-sc*0.22,crY);
+  ctx.lineTo(bx-sc*0.22,crY-sc*0.13);
+  ctx.lineTo(bx-sc*0.08,crY-sc*0.03);
+  ctx.lineTo(bx,crY-sc*0.17);
+  ctx.lineTo(bx+sc*0.08,crY-sc*0.03);
+  ctx.lineTo(bx+sc*0.22,crY-sc*0.13);
+  ctx.lineTo(bx+sc*0.22,crY);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#b8860b'; ctx.lineWidth=1.5; ctx.stroke();
+  // Crown gems
+  ctx.fillStyle='#e00';
+  ctx.beginPath(); ctx.arc(bx,by-sc*1.74,sc*0.04,0,Math.PI*2); ctx.fill();
+}
+
+// ── Floating quotes ───────────────────────────────
+function floatQuote(text,x,y,type=''){
+  const d=document.createElement('div');
+  d.className='fquote'+(type?' '+type:'');
+  d.textContent=text;
+  d.style.left=x+'px'; d.style.top=y+'px';
+  wrap.appendChild(d);
+  setTimeout(()=>d.remove(),2900);
+}
+function arthurQuote(text){ floatQuote(text, G.ax*W*0.85, H*0.35); }
+
+// Blood particles (canvas)
+const particles=[];
+function spawnBlood(x,y,n=20){
+  for(let i=0;i<n;i++){
+    particles.push({
+      x,y,vx:(Math.random()-0.5)*9,vy:Math.random()*12+4,
+      r:2+Math.random()*3,life:1,dead:false,splat:false,
+      sy:H*0.72
+    });
+  }
+}
+function updateParticles(){
+  particles.forEach(p=>{
+    if(p.dead||p.splat) return;
+    p.vy-=0.6; p.x+=p.vx; p.y-=p.vy;
+    if(p.y>=p.sy){ p.splat=true; p.splatR=6+Math.random()*18; p.splatX=p.x; p.splatY=p.sy; }
+    p.life-=0.01;
+    if(p.life<=0) p.dead=true;
+  });
+}
+function drawParticles(){
+  particles.forEach(p=>{
+    if(p.dead) return;
+    ctx.fillStyle=`rgba(196,30,58,${p.splat?0.6:p.life})`;
+    if(p.splat){
+      ctx.beginPath(); ctx.ellipse(p.splatX,p.splatY,p.splatR,p.splatR*0.4,0,0,Math.PI*2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    }
+  });
+}
+
+// Stun flash
+function stunArthur(){
+  G.stunned=true;
+  const ov=document.getElementById('stun-overlay');
+  ov.style.display='block'; ov.style.animation='none';
+  void ov.offsetWidth;
+  ov.style.animation='stunFlash 0.5s forwards';
+  SFX.stun();
+  setHP(G.hp-14);
+  setTimeout(()=>{ ov.style.display='none'; G.stunned=false; }, 800);
+}
+
+// Banner
+function showBanner(txt, dur=2000){
+  const b=document.getElementById('scene-banner');
+  b.textContent=txt; b.style.display='block';
+  setTimeout(()=>b.style.display='none',dur);
+}
+
+// ═══════════════════════════════════════════════════
+// SCENES
+// ═══════════════════════════════════════════════════
+let currentScene=null;
+let rafId=null;
+
+// ── SCENE 0: Peasants ────────────────────────────
+const SCENE_PEASANTS = {
+  name:'THE ANARCHO-SYNDICALIST COMMUNE',
+  cutscene:{ num:'Scene I', title:'The Anarcho-Syndicalist Commune', quote:'"Strange women lying in ponds distributing swords is no basis for a system of government!"', hint:'🐴 Walk right and TALK to the peasants' },
+  talked:false,
+  peasantX:[0.55,0.65,0.72],
+  setup(){
+    this.talked=false;
+    document.getElementById('btn-action').innerHTML='🗣️ TALK<span>to peasants</span>';
+  },
+  draw(){
+    drawSky('#7ec0ee','#b8e0f8');
+    drawHill(W*0.2,H*0.72,W*0.35,H*0.18,'#3a8a4a');
+    drawHill(W*0.8,H*0.72,W*0.28,H*0.14,'#357a40');
+    drawGround(H*0.72,'#3a9a50','#1a5a28');
+    drawCloud(W*0.2,H*0.15,W*0.06);
+    drawCloud(W*0.7,H*0.1,W*0.07);
+    drawTree(W*0.88,H*0.72,H*0.08);
+    // Peasants
+    const emojis=['🌾','👩‍🌾','👨‍🌾'];
+    ctx.font=`${H*0.07}px serif`;
+    ctx.textAlign='center';
+    this.peasantX.forEach((px,i)=>{
+      ctx.fillText(emojis[i], px*W, H*0.73);
+    });
+    // Mud label
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.font=`${H*0.022}px "Courier New"`;
+    ctx.fillText('(Filthy peasants in mud)', W*0.63, H*0.78);
+  },
+  action(){
+    if(G.ax<0.48) return arthurQuote("I must approach the peasants!");
+    SFX.coconut();
+    if(!this.talked){
+      this.talked=true;
+      arthurQuote("I am your king!");
+      setTimeout(()=>floatQuote("I didn't vote for you!", G.ax*W*1.1, H*0.45),900);
+      setTimeout(()=>arthurQuote("You don't vote for kings!"),1800);
+      setTimeout(()=>floatQuote("Help! Help! I'm being repressed!", W*0.55, H*0.42),2700);
+      setTimeout(()=>nextScene(),4200);
+    }
+  }
+};
+
+// ── SCENE 1: Black Knight ─────────────────────────
+const SCENE_BLACK_KNIGHT = {
+  name:'THE BLACK KNIGHT',
+  cutscene:{ num:'Scene II', title:'The Black Knight', quote:'"None shall pass!" — But he can be beaten! Wait for his charge, DODGE away, then counter-attack while he recovers.', hint:'⚔️ Watch for the RED FLASH → Dodge sideways → Then SWING!' },
+  limbs:4,
+  knightX:0.65,
+  attacking:false,
+  attackDir:0,
+  attackT:0,
+  attackInterval:null,
+  taunts:["None shall pass!","'Tis but a scratch!","Just a flesh wound!","I'm invincible!","Come back! I'll bite your legs off!"],
+  tauntIdx:0,
+  setup(){
+    this.limbs=4; this.attacking=false; this.tauntIdx=0;
+    document.getElementById('btn-action').innerHTML='⚔️ SWING<span>counter-attack</span>';
+    setTimeout(()=>this.startAttackCycle(),1500);
+  },
+  startAttackCycle(){
+    if(G.scene!==1) return;
+    this.attackInterval = setInterval(()=>{
+      if(G.scene!==1){ clearInterval(this.attackInterval); return; }
+      this.triggerAttack();
+    }, 3500);  // longer gap between attacks
+    setTimeout(()=>this.triggerAttack(), 1800); // first attack slightly delayed
+  },
+  triggerAttack(){
+    if(this.limbs<=0||G.locked) return;
+    this.attacking=true;
+    this.attackT=0;
+    this.attackDir = G.ax < this.knightX ? -1 : 1;
+    SFX.charge();
+    // Knight charges toward arthur (slower, t+=0.03 instead of 0.05)
+    const targetX = G.ax + (this.attackDir*0.08);
+    const startX = this.knightX;
+    let t=0;
+    const iv=setInterval(()=>{
+      if(G.scene!==1){clearInterval(iv);return;}
+      t+=0.03; this.knightX=startX+(targetX-startX)*t;
+      if(t>=1){
+        clearInterval(iv); this.knightX=startX;
+        this.attacking=false;
+        // Bigger dodge window: 0.18 instead of 0.1
+        if(Math.abs(G.ax-targetX)<0.18 && !G.stunned){
+          floatQuote("OW!",G.ax*W,H*0.45);
+          setHP(G.hp-10); SFX.hit();  // 10 dmg instead of 18
+          if(G.hp<=0) setTimeout(()=>deathReset(),600);
+        }
+      }
+    },16);
+    setTimeout(()=>{this.attacking=false;},1400);
+  },
+  draw(){
+    drawSky('#7aa8cc','#c8ddf0');
+    drawHill(W*0.5,H*0.72,W*0.4,H*0.22,'#356a3d');
+    drawHill(W*0.85,H*0.72,W*0.25,H*0.16,'#2e5e36');
+    drawGround(H*0.72,'#3a9a50','#1a5a28');
+    drawTree(W*0.12,H*0.72,H*0.09);
+    drawTree(W*0.9,H*0.72,H*0.07);
+    // Path
+    ctx.fillStyle='#8a7a5a';
+    ctx.fillRect(W*0.15,H*0.7,W*0.7,H*0.04);
+    // Black Knight
+    this.drawKnight();
+    // Severed limbs on ground
+    const limbEmoji=['🦾','💪','🦵','🦶'];
+    ctx.font=`${H*0.04}px serif`;
+    ctx.textAlign='center';
+    for(let i=0;i<4-this.limbs;i++){
+      ctx.globalAlpha=0.8;
+      ctx.fillText(limbEmoji[i], (0.35+i*0.07)*W, H*0.74);
+    }
+    ctx.globalAlpha=1;
+    // Attack charge flash
+    if(this.attacking){
+      ctx.fillStyle='rgba(255,0,0,0.12)';
+      ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#fff';
+      ctx.font=`bold ${H*0.04}px "Courier New"`;
+      ctx.textAlign='center';
+      ctx.fillText('⚠️ DODGE THEN COUNTER!', W/2, H*0.2);
+    }
+  },
+  drawKnight(){
+    const x=this.knightX*W, y=H*0.72;
+    const sc=Math.min(W,H*1.5)*0.12;
+    // Shadow
+    ctx.fillStyle='rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.ellipse(x,y+2,sc*0.45,sc*0.1,0,0,Math.PI*2); ctx.fill();
+    // Legs (based on limbs remaining)
+    const hasLLegs = this.limbs>=3, hasRLegs = this.limbs>=4;
+    if(hasLLegs){ ctx.strokeStyle='#111'; ctx.lineWidth=sc*0.18; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x-sc*0.15,y-sc*0.5); ctx.lineTo(x-sc*0.2,y); ctx.stroke(); }
+    if(hasRLegs){ ctx.strokeStyle='#111'; ctx.lineWidth=sc*0.18; ctx.beginPath(); ctx.moveTo(x+sc*0.15,y-sc*0.5); ctx.lineTo(x+sc*0.2,y); ctx.stroke(); }
+    // Body
+    ctx.fillStyle='#111';
+    ctx.fillRect(x-sc*0.3,y-sc*1.15,sc*0.6,sc*0.65);
+    // Visor stripe
+    ctx.fillStyle='#333'; ctx.fillRect(x-sc*0.28,y-sc*0.75,sc*0.56,sc*0.08);
+    // Arms
+    const hasLArm = this.limbs>=2, hasRArm = this.limbs>=1;
+    ctx.strokeStyle='#111'; ctx.lineWidth=sc*0.15;
+    if(hasLArm){ ctx.beginPath(); ctx.moveTo(x-sc*0.28,y-sc*1.0); ctx.lineTo(x-sc*0.52,y-sc*0.65); ctx.stroke(); }
+    if(hasRArm){
+      const sa = this.attacking ? Math.sin(Date.now()*0.015)*0.8 : 0;
+      ctx.beginPath(); ctx.moveTo(x+sc*0.28,y-sc*1.0); ctx.lineTo(x+sc*0.52+Math.cos(sa)*sc*0.2,y-sc*0.65+Math.sin(sa)*sc*0.3); ctx.stroke();
+      // Black knight sword
+      ctx.strokeStyle='#888'; ctx.lineWidth=sc*0.07;
+      ctx.beginPath(); ctx.moveTo(x+sc*0.52,y-sc*0.65); ctx.lineTo(x+sc*0.9,y-sc*0.3); ctx.stroke();
+    }
+    // Head / Helm
+    ctx.fillStyle='#111';
+    ctx.beginPath(); ctx.arc(x,y-sc*1.38,sc*0.28,0,Math.PI*2); ctx.fill();
+    // Visor slit
+    ctx.fillStyle='#c00';
+    ctx.fillRect(x-sc*0.18,y-sc*1.43,sc*0.36,sc*0.06);
+    // Plume
+    ctx.strokeStyle='#c00'; ctx.lineWidth=sc*0.08;
+    ctx.beginPath(); ctx.moveTo(x,y-sc*1.65); ctx.quadraticCurveTo(x+sc*0.2,y-sc*1.8,x+sc*0.15,y-sc*1.95); ctx.stroke();
+  },
+  action(){
+    if(this.limbs<=0) return;
+    const dist=Math.abs(G.ax-this.knightX);
+    if(dist>0.32) return arthurQuote("Get closer to fight!");
+    if(!this.attacking) return floatQuote("Wait for his attack!", G.ax*W, H*0.4);
+    // Counter!
+    SFX.slash(); SFX.hit();
+    this.attacking=false; this.limbs--;
+    spawnBlood(this.knightX*W, H*0.5, 30);
+    addScore(25);
+    const t=this.taunts[Math.min(this.tauntIdx++,this.taunts.length-1)];
+    floatQuote(t, this.knightX*W-60, H*0.38);
+    G.swinging=true; G.swingT=0;
+    setTimeout(()=>G.swinging=false,400);
+    if(this.limbs===0){
+      clearInterval(this.attackInterval);
+      floatQuote("All right – we'll call it a draw!", this.knightX*W-80, H*0.35);
+      addScore(100);
+      SFX.victory();
+      setTimeout(()=>nextScene(),3000);
+    }
+  }
+};
+
+// ── SCENE 2: Bridge of Death ───────────────────────
+const SCENE_BRIDGE = {
+  name:'THE BRIDGE OF DEATH',
+  cutscene:{ num:'Scene III', title:'The Bridge of Death', quote:'"He who would cross the Bridge of Death must answer me these questions three... ere the other side he see!"', hint:'🌉 Walk to the bridge, then answer the Old Man\'s questions carefully!' },
+  qs:[
+    {q:"What... is your name?", a:["Sir Lancelot of Camelot","Sir Robin the Not-Quite-So-Brave","King Arthur of the Britons"], c:2},
+    {q:"What... is your quest?", a:["To seek the Holy Grail","To eat a nice herring","To find a good shrubbery"], c:0},
+    {q:"What is the airspeed velocity of an unladen swallow?", a:["About 24 mph","I don't know that!","African or European?"], c:2},
+    {q:"What... is your favourite colour?", a:["Blue... no, YELLOW!","Red, definitely red","It's complicated"], c:0},
+  ],
+  idx:0, approached:false,
+  setup(){
+    this.idx=0; this.approached=false;
+    document.getElementById('btn-action').innerHTML='🌉 APPROACH<span>the bridge</span>';
+  },
+  draw(){
+    drawSky('#445577','#223355');
+    // Dark foggy hills
+    drawHill(W*0.2,H*0.72,W*0.4,H*0.28,'#1a2a1a');
+    drawHill(W*0.8,H*0.72,W*0.35,H*0.2,'#162416');
+    drawGround(H*0.72,'#1a2a1a','#0a0f0a');
+    // Chasm
+    ctx.fillStyle='#050508';
+    ctx.fillRect(W*0.42,H*0.55,W*0.22,H*0.3);
+    // Bridge planks
+    ctx.fillStyle='#6a4a2a';
+    ctx.fillRect(W*0.42,H*0.68,W*0.22,H*0.04);
+    for(let i=0;i<5;i++){
+      ctx.fillStyle='#5a3a1a';
+      ctx.fillRect(W*(0.43+i*0.04),H*0.68,W*0.025,H*0.04);
+    }
+    // Bridge ropes
+    ctx.strokeStyle='#8a6a3a'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(W*0.42,H*0.66); ctx.lineTo(W*0.64,H*0.66); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W*0.42,H*0.72); ctx.lineTo(W*0.64,H*0.72); ctx.stroke();
+    // Old Man
+    ctx.font=`${H*0.1}px serif`;
+    ctx.textAlign='center';
+    ctx.fillText('🧙', W*0.72, H*0.72);
+    // Mist
+    ctx.fillStyle='rgba(100,120,150,0.18)';
+    ctx.fillRect(0,H*0.5,W,H*0.3);
+    // Stars
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    [[0.1,0.08],[0.3,0.05],[0.5,0.12],[0.75,0.04],[0.9,0.09]].forEach(([fx,fy])=>{
+      ctx.beginPath(); ctx.arc(fx*W,fy*H,1.5,0,Math.PI*2); ctx.fill();
+    });
+  },
+  action(){
+    if(G.ax<0.35) return arthurQuote("I must approach the bridge...");
+    if(!this.approached){
+      this.approached=true;
+      arthurQuote("We seek the Grail!");
+      setTimeout(()=>this.openBridge(),1200);
+    }
+  },
+  openBridge(){
+    const ui=document.getElementById('bridge-ui');
+    ui.style.display='flex';
+    this.askQ();
+  },
+  askQ(){
+    const q=this.qs[this.idx];
+    document.getElementById('bridge-q').textContent=`"${q.q}"`;
+    const opts=document.getElementById('bridge-opts');
+    opts.innerHTML='';
+    q.a.forEach((t,i)=>{
+      const b=document.createElement('button'); b.className='bridge-opt';
+      b.textContent=t;
+      b.addEventListener('click',()=>this.pick(i));
+      opts.appendChild(b);
+    });
+  },
+  pick(i){
+    const q=this.qs[this.idx];
+    if(i===q.c){
+      SFX.correct(); addScore(30);
+      document.getElementById('bridge-ui').style.display='none';
+      floatQuote("Right. Off you go.", W*0.72, H*0.5);
+      this.idx++;
+      if(this.idx>=this.qs.length){
+        addScore(80); SFX.victory();
+        setTimeout(()=>nextScene(),2000);
+      } else {
+        setTimeout(()=>{ document.getElementById('bridge-ui').style.display='flex'; this.askQ(); },1200);
+      }
+    } else {
+      SFX.wrong(); SFX.scream();
+      document.getElementById('bridge-ui').style.display='none';
+      floatQuote("AAAAAARGH!", W*0.5, H*0.45);
+      setHP(G.hp-30);
+      setTimeout(()=>{
+        if(G.hp<=0){ deathReset(); } else {
+          floatQuote("Wrong! Try again!", W*0.5, H*0.5);
+          setTimeout(()=>{ document.getElementById('bridge-ui').style.display='flex'; this.askQ(); },1500);
+        }
+      },1200);
+    }
+  }
+};
+
+// ── SCENE 3: Knights Who Say Ni ──────────────────
+const SCENE_NI = {
+  name:"KNIGHTS WHO SAY NI",
+  cutscene:{ num:'Scene IV', title:'The Knights Who Say... NI!', quote:'"We are the Knights Who Say... NI! NI! NI!" They demand a shrubbery. First: survive their Simon Says ritual.', hint:'👂 WATCH their NI pattern → Then tap the buttons to REPEAT it back!' },
+  seq:[],
+  playerSeq:[],
+  step:0,
+  phase:'watch', // watch|input|result
+  round:0,
+  maxRound:4,
+  setup(){
+    this.seq=[]; this.round=0; this.phase='idle';
+    document.getElementById('btn-action').innerHTML='🌳 APPROACH<span>the knights</span>';
+    setTimeout(()=>this.newRound(),1500);
+  },
+  newRound(){
+    if(G.scene!==3) return;
+    this.round++;
+    this.seq.push(Math.floor(Math.random()*3));
+    this.playerSeq=[];
+    this.phase='watch';
+    document.getElementById('ni-prompt').textContent=`Round ${this.round}/${this.maxRound} — Watch the sequence!`;
+    const ui=document.getElementById('ni-ui');
+    ui.style.display='flex';
+    this.playSeq(0);
+  },
+  playSeq(i){
+    if(G.scene!==3||i>=this.seq.length){
+      setTimeout(()=>{
+        this.phase='input';
+        document.getElementById('ni-prompt').textContent='Now repeat it! (Tap the NI buttons)';
+        document.getElementById('ni-feedback').textContent='';
+      },400);
+      return;
+    }
+    setTimeout(()=>{
+      SFX.ni();
+      const btn=document.getElementById(`ni-${this.seq[i]+1}`);
+      const seqEl=document.getElementById('ni-sequence');
+      // Show lit button
+      btn.classList.add('lit');
+      // Add to sequence display
+      const s=document.createElement('div');
+      s.style.cssText='font-size:clamp(10px,3vw,13px);color:#d060d0;font-weight:bold;';
+      s.textContent='NI!';
+      seqEl.appendChild(s);
+      setTimeout(()=>btn.classList.remove('lit'),300);
+      this.playSeq(i+1);
+    }, i===0 ? 600 : 700);
+  },
+  press(idx){
+    if(this.phase!=='input') return;
+    SFX.ni();
+    const btn=document.getElementById(`ni-${idx+1}`);
+    btn.classList.add('lit');
+    setTimeout(()=>btn.classList.remove('lit'),200);
+    this.playerSeq.push(idx);
+    const pos=this.playerSeq.length-1;
+    if(this.playerSeq[pos]!==this.seq[pos]){
+      // Wrong
+      SFX.wrong(); btn.classList.add('wrong');
+      document.getElementById('ni-feedback').textContent='NI! NI! NI! WRONG!';
+      setHP(G.hp-20);
+      setTimeout(()=>{
+        btn.classList.remove('wrong');
+        document.getElementById('ni-ui').style.display='none';
+        document.getElementById('ni-sequence').innerHTML='';
+        if(G.hp<=0){ deathReset(); return; }
+        this.playerSeq=[];
+        this.seq=this.seq.slice(0,-1); // Reset round
+        setTimeout(()=>this.newRound(),1200);
+      },800);
+      return;
+    }
+    if(this.playerSeq.length===this.seq.length){
+      // Correct round
+      SFX.correct(); addScore(20*this.round);
+      document.getElementById('ni-feedback').textContent='✓ Correct!';
+      document.getElementById('ni-sequence').innerHTML='';
+      if(this.round>=this.maxRound){
+        setTimeout(()=>{
+          document.getElementById('ni-ui').style.display='none';
+          floatQuote("You may pass! A fine shrubbery!", W*0.6, H*0.4);
+          addScore(100); SFX.victory();
+          setTimeout(()=>nextScene(),2500);
+        },800);
+      } else {
+        setTimeout(()=>this.newRound(),1000);
+      }
+    }
+  },
+  draw(){
+    drawSky('#5a7a44','#8aaa66');
+    drawHill(W*0.3,H*0.72,W*0.5,H*0.25,'#4a7a38');
+    drawHill(W*0.8,H*0.72,W*0.35,H*0.18,'#3a6a2e');
+    drawGround(H*0.72,'#4a8a3a','#2a5a1e');
+    drawTree(W*0.08,H*0.72,H*0.1);
+    drawTree(W*0.18,H*0.72,H*0.08);
+    drawTree(W*0.85,H*0.72,H*0.09);
+    drawTree(W*0.93,H*0.72,H*0.07);
+    // Shrubbery
+    ctx.fillStyle='#2d7a2d';
+    ctx.beginPath(); ctx.arc(W*0.55,H*0.7,H*0.05,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W*0.6,H*0.69,H*0.04,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W*0.58,H*0.71,H*0.035,0,Math.PI*2); ctx.fill();
+    // Knights
+    const ks=['🛡️','⚔️','🛡️'];
+    ctx.font=`${H*0.08}px serif`;
+    ctx.textAlign='center';
+    ks.forEach((k,i)=>ctx.fillText(k, W*(0.58+i*0.1), H*0.72));
+    // NI speech bubbles (ambient)
+    if(G.frame%180<30 && this.phase!=='input'){
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.ellipse(W*0.72,H*0.52,W*0.08,H*0.04,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#800080'; ctx.font=`bold ${H*0.025}px "Courier New"`;
+      ctx.textAlign='center'; ctx.fillText('NI!',W*0.72,H*0.53);
+    }
+  },
+  action(){ if(G.ax<0.4) arthurQuote("Approach the knights!"); }
+};
+
+// ── SCENE 4: French Taunter ────────────────────────
+// Controls remapped: LEFT btn = JUMP (dodge cows), RIGHT btn = DUCK (dodge insults)
+// ACTION btn = ATTACK when close enough. One projectile at a time, clear warning.
+const SCENE_FRENCH = {
+  name:'THE FRENCH TAUNTER',
+  cutscene:{ num:'Scene V', title:'The French Taunter', quote:'"Fetchez la vache!" — They throw cows up HIGH and insults down LOW. Jump over cows, duck under insults, then charge in to attack!', hint:'🐄 COW coming? Tap LEFT to JUMP! 💬 INSULT coming? Tap RIGHT to DUCK! Then walk close & ATTACK!' },
+  proj:null,          // only one projectile at a time
+  projTimer:0,
+  health:100,
+  jumpY:0, jumpVY:0, jumping:false,
+  duckT:0,            // frames left ducking
+  taunts:["Your mother was a hamster!","Your father smelt of elderberries!","We already got one!","Fetchez la vache!","You silly English k-nig-its!","I blow my nose at you, King Arthur!"],
+  tauntIdx:0, tauntTimer:0,
+  warned:false,
+  attackCooldown:0,
+  setup(){
+    this.proj=null; this.projTimer=0; this.health=100;
+    this.jumpY=0; this.jumpVY=0; this.jumping=false; this.duckT=0;
+    this.tauntIdx=0; this.tauntTimer=0; this.warned=false; this.attackCooldown=0;
+    // Remap buttons for this scene
+    document.getElementById('btn-left').innerHTML='🦘 JUMP<span>dodge cow</span>';
+    document.getElementById('btn-right').innerHTML='🙇 DUCK<span>dodge insult</span>';
+    document.getElementById('btn-action').innerHTML='⚔️ ATTACK<span>when close</span>';
+    document.getElementById('duck-indicator').style.display='none';
+    // Warn player first
+    setTimeout(()=>{
+      floatQuote("🐄 Watch out for cows — JUMP over them!", W*0.35, H*0.38);
+    }, 600);
+    setTimeout(()=>{
+      floatQuote("💬 Duck under insults using RIGHT button!", W*0.35, H*0.44);
+    }, 2400);
+  },
+  spawnProj(){
+    const type = Math.random()<0.55 ? 'cow' : 'insult';
+    // Show warning label 1.5s before it arrives
+    const warnX = W*0.88;
+    const label = type==='cow' ? '🐄 JUMP!' : '💬 DUCK!';
+    floatQuote(label, warnX*0.5, H*0.3);
+    if(type==='cow') SFX.cowMoo(); else SFX.taunt();
+    // Spawn after short delay so warning is visible
+    setTimeout(()=>{
+      if(G.scene!==4) return;
+      this.proj = {
+        x: W*0.95,
+        y: type==='cow' ? H*0.50 : H*0.63,  // cow = chest height, insult = low
+        vx: -(W*0.006),
+        type,
+        r: H*0.042,
+        active: true
+      };
+    }, 700);
+  },
+  doJump(){
+    if(this.jumping) return;
+    this.jumping=true; this.jumpVY=H*0.022;
+    SFX.coconut();
+  },
+  doDuck(){
+    this.duckT=28; // ~0.45s of duck
+    SFX.coconut();
+  },
+  update(){
+    if(G.scene!==4) return;
+
+    // Jump physics
+    if(this.jumping){
+      this.jumpY+=this.jumpVY; this.jumpVY-=H*0.0013;
+      if(this.jumpY<=0){ this.jumpY=0; this.jumpVY=0; this.jumping=false; }
+    }
+    if(this.duckT>0) this.duckT--;
+
+    // Taunts
+    if(G.frame-this.tauntTimer>180){
+      this.tauntTimer=G.frame;
+      floatQuote(this.taunts[this.tauntIdx%this.taunts.length], W*0.72, H*0.3);
+      this.tauntIdx++;
+    }
+
+    // Projectile timer — fire one at a time, wait until previous cleared
+    if(!this.proj && G.frame>120){
+      const gap = 140 + Math.floor(Math.random()*60); // ~2.3-3s between throws
+      if(G.frame-this.projTimer > gap){
+        this.projTimer=G.frame;
+        this.spawnProj();
+      }
+    }
+
+    if(this.attackCooldown>0) this.attackCooldown--;
+
+    // Move & collide projectile
+    if(this.proj && this.proj.active){
+      this.proj.x += this.proj.vx;
+      const ax=G.ax*W, arthurTop=H*0.72-this.jumpY;
+      const dodged =
+        (this.proj.type==='cow'    && this.jumping  && this.jumpY>H*0.055) ||
+        (this.proj.type==='insult' && this.duckT>0);
+      const inRange = Math.abs(this.proj.x-ax)<this.proj.r+22
+                   && Math.abs(this.proj.y-arthurTop)<this.proj.r+30;
+      if(inRange){
+        const wasDodged = dodged;
+        this.proj.active=false; this.proj=null;
+        if(!wasDodged){
+          setHP(G.hp-16); SFX.hit();
+          floatQuote('Ouch!', ax, H*0.42);
+          if(G.hp<=0){ setTimeout(()=>deathReset(),600); return; }
+        } else {
+          addScore(10); floatQuote('Dodged! ✓', ax, H*0.42);
+        }
+      }
+      if(this.proj && this.proj.x < -60){ this.proj.active=false; this.proj=null; }
+    }
+
+    // Auto-attack taunter if close enough and no projectile incoming
+    if(G.ax>0.54 && !this.proj && this.attackCooldown===0 && !G.stunned){
+      this.attackCooldown=55;
+      SFX.slash();
+      G.swinging=true; G.swingT=0; setTimeout(()=>G.swinging=false,380);
+      this.health=Math.max(0,this.health-20); addScore(15);
+      floatQuote(["SACRÉ BLEU!","Merde!","Mon dieu!","Aaaargh!"][Math.floor(Math.random()*4)], W*0.79, H*0.38);
+      if(this.health<=0){
+        addScore(100); SFX.victory();
+        // Restore normal buttons
+        document.getElementById('btn-left').innerHTML='←<span>stride</span>';
+        document.getElementById('btn-right').innerHTML='→<span>stride</span>';
+        floatQuote("Run away! Run away!", W*0.79, H*0.35);
+        setTimeout(()=>nextScene(),2800);
+      }
+    }
+  },
+  draw(){
+    drawSky('#6688aa','#aaccee');
+    drawHill(W*0.4,H*0.72,W*0.5,H*0.2,'#3a5a30');
+    drawGround(H*0.72,'#4a7a3a','#2a4a1e');
+    drawCastle(W*0.68,H*0.72,W*0.22,'#666','#555');
+    // French flag
+    ctx.fillStyle='#002395'; ctx.fillRect(W*0.74,H*0.22,W*0.04,H*0.08);
+    ctx.fillStyle='#EDEDED'; ctx.fillRect(W*0.78,H*0.22,W*0.04,H*0.08);
+    ctx.fillStyle='#ED2939'; ctx.fillRect(W*0.82,H*0.22,W*0.04,H*0.08);
+    ctx.font=`${H*0.07}px serif`; ctx.textAlign='center';
+    ctx.fillText('😜',W*0.79,H*0.42);
+    // Enemy HP
+    ctx.fillStyle='#333'; ctx.fillRect(W*0.62,H*0.13,W*0.3,H*0.025);
+    ctx.fillStyle='#00aaff'; ctx.fillRect(W*0.62,H*0.13,W*0.3*(this.health/100),H*0.025);
+    ctx.strokeStyle='#0088cc'; ctx.lineWidth=2; ctx.strokeRect(W*0.62,H*0.13,W*0.3,H*0.025);
+    ctx.fillStyle='#fff'; ctx.font=`${H*0.017}px "Courier New"`; ctx.textAlign='center';
+    ctx.fillText('FRENCH TAUNTER — walk close to auto-attack!',W*0.77,H*0.12);
+    // Duck visual indicator on ground
+    if(this.duckT>0){
+      ctx.fillStyle='rgba(0,200,255,0.18)';
+      ctx.fillRect(G.ax*W-35,H*0.58,70,H*0.16);
+      ctx.fillStyle='rgba(0,200,255,0.7)'; ctx.font=`bold ${H*0.022}px "Courier New"`; ctx.textAlign='center';
+      ctx.fillText('DUCKING',G.ax*W,H*0.57);
+    }
+    // Projectile
+    if(this.proj && this.proj.active){
+      const sz = this.proj.r*1.9;
+      ctx.font=`${sz}px serif`; ctx.textAlign='center';
+      ctx.fillText(this.proj.type==='cow'?'🐄':'💬', this.proj.x, this.proj.y+sz*0.35);
+      // Big label above
+      const col = this.proj.type==='cow'?'#ffcc00':'#ff4444';
+      ctx.fillStyle=col; ctx.font=`bold ${H*0.03}px "Courier New"`; ctx.textAlign='center';
+      ctx.fillText(this.proj.type==='cow'?'🦘 JUMP!':'🙇 DUCK!', this.proj.x, this.proj.y-this.proj.r-6);
+    }
+    // Jump arc on Arthur (handled in drawArthur via jumpY offset)
+    // Close-enough attack zone indicator
+    if(G.ax>0.48){
+      ctx.fillStyle='rgba(255,215,0,0.12)';
+      ctx.fillRect(W*0.54,H*0.2,W*0.14,H*0.55);
+      ctx.fillStyle='rgba(255,215,0,0.5)'; ctx.font=`${H*0.018}px "Courier New"`; ctx.textAlign='center';
+      ctx.fillText('⚔️ ATTACK ZONE',W*0.61,H*0.19);
+    }
+  },
+  // action() not needed — attack is automatic when in range. Button press = no-op fallback.
+  action(){
+    if(G.ax<0.5) arthurQuote("Walk closer to attack — and watch for projectiles!");
+  }
+};
+
+// ── SCENE 5: Killer Rabbit ────────────────────────
+const SCENE_RABBIT = {
+  name:'KILLER RABBIT OF CAERBANNOG',
+  cutscene:{ num:'Scene VI', title:'The Killer Rabbit of Caerbannog', quote:'"That rabbit\'s dynamite!" — Stay LEFT and lob the Holy Hand Grenade. Count to THREE (not two, not four!) and let fly toward the bunny!', hint:'💣 Stay left → AIM at the rabbit → THROW grenade → It takes 3 hits!' },
+  rx:0.75, ry:0, rd:1, rspeed:0.006,
+  phase:'waiting', // waiting|alive|dead
+  waitCountdown:3,
+  waitTimer:0,
+  hp:120,
+  attackInterval:null,
+  grenadeActive:false,
+  gx:0,gy:0,gvx:0,gvy:0,
+  grenadeCount:0,
+  setup(){
+    this.rx=0.75; this.ry=0; this.rd=1; this.hp=120; this.phase='waiting';
+    this.waitCountdown=3; this.waitTimer=0;
+    this.grenadeActive=false; this.grenadeCount=0;
+    document.getElementById('btn-action').innerHTML='💣 THROW<span>holy hand grenade</span>';
+    // Show holy countdown before rabbit activates
+    this.countTick=3;
+    floatQuote('🧙 TIM: "One... two... FIVE!"', W*0.3, H*0.38);
+    setTimeout(()=>floatQuote('"Three, sir!" — "THREE!"', W*0.3, H*0.42), 1800);
+    setTimeout(()=>{ this.phase='alive'; this.startAttacking(); }, 4000);
+  },
+  startAttacking(){
+    if(this.attackInterval) clearInterval(this.attackInterval);
+    this.attackInterval=setInterval(()=>{
+      if(G.scene!==5){clearInterval(this.attackInterval);return;}
+      if(this.phase!=='alive') return;
+      const dist=Math.abs(G.ax-this.rx);
+      if(dist<0.28){
+        setHP(G.hp-15); SFX.hit();
+        floatQuote("AAAAAH! It bit me!", G.ax*W, H*0.43);
+        if(G.hp<=0) setTimeout(()=>deathReset(),600);
+      }
+    },2200);
+  },
+  update(){
+    if(this.phase!=='alive') return;
+    this.rx+=this.rspeed*this.rd;
+    this.ry=Math.abs(Math.sin(G.frame*0.13))*H*0.07;
+    if(this.rx>0.88||this.rx<0.55) this.rd*=-1;
+    if(G.frame%90===0) this.rd = G.ax<this.rx ? -1 : 1;
+    if(this.grenadeActive){
+      this.gvx_acc = this.gvx_acc||this.gvx;
+      this.gx+=this.gvx;
+      this.gvy-=0.55;
+      this.gy-=this.gvy;
+      // Hit check near rabbit
+      const rabbitScreenY = H*0.72-this.ry;
+      if(Math.abs(this.gx-this.rx*W)<40 && Math.abs(this.gy-rabbitScreenY)<50){
+        this.grenadeActive=false;
+        this.hp-=40; addScore(40); SFX.boom();
+        spawnBlood(this.rx*W,rabbitScreenY-20,35);
+        floatQuote(this.hp>0?`💀 Rabbit HP: ${Math.max(0,this.hp)}%`:'💀 DEAD!', this.rx*W, H*0.38);
+        if(this.hp<=0){
+          this.phase='dead'; addScore(150); SFX.victory();
+          clearInterval(this.attackInterval);
+          floatQuote("Tim was right! Nasty little beast!", G.ax*W, H*0.45);
+          setTimeout(()=>nextScene(),3200);
+        }
+      }
+      // Hit ground
+      if(this.gy>=H*0.74){ this.grenadeActive=false; SFX.boom(); spawnBlood(this.gx,H*0.72,8); }
+    }
+  },
+  draw(){
+    drawSky('#1a0a2a','#0a0015');
+    ctx.fillStyle='#2a2230';
+    ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(0,H*0.5);
+    ctx.quadraticCurveTo(W*0.15,H*0.3,W*0.25,H*0.55); ctx.lineTo(W*0.25,H); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(W,H); ctx.lineTo(W,H*0.5);
+    ctx.quadraticCurveTo(W*0.85,H*0.3,W*0.75,H*0.55); ctx.lineTo(W*0.75,H); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#4a3a3a';
+    ctx.beginPath(); ctx.ellipse(W*0.3,H*0.72,W*0.1,H*0.06,0,0,Math.PI*2); ctx.fill();
+    drawGround(H*0.72,'#2a2230','#1a0a1a');
+
+    if(this.phase==='waiting'){
+      ctx.fillStyle='rgba(255,200,100,0.85)';
+      ctx.font=`bold ${H*0.035}px "Courier New"`; ctx.textAlign='center';
+      ctx.fillText('🧙 Tim warns you of the beast...', W*0.5, H*0.35);
+      ctx.fillStyle='rgba(255,80,80,0.7)';
+      ctx.font=`${H*0.028}px "Courier New"`;
+      ctx.fillText('Stay LEFT — throw grenades RIGHT at the rabbit!', W*0.5, H*0.45);
+    }
+
+    // Rabbit HP bar
+    if(this.phase==='alive'){
+      ctx.fillStyle='#333'; ctx.fillRect(W*0.08,H*0.1,W*0.38,H*0.03);
+      const hc=this.hp>80?'#00cc00':this.hp>40?'#ccaa00':'#cc0000';
+      ctx.fillStyle=hc; ctx.fillRect(W*0.08,H*0.1,W*0.38*(Math.max(0,this.hp)/120),H*0.03);
+      ctx.strokeStyle='#008800'; ctx.lineWidth=2; ctx.strokeRect(W*0.08,H*0.1,W*0.38,H*0.03);
+      ctx.fillStyle='#fff'; ctx.font=`${H*0.02}px "Courier New"`; ctx.textAlign='center';
+      ctx.fillText(`💀 KILLER RABBIT — ${this.grenadeCount}/3 grenades thrown`,W*0.27,H*0.09);
+    }
+
+    // Safe zone for Arthur
+    ctx.fillStyle='rgba(0,255,0,0.07)';
+    ctx.fillRect(0,0,W*0.45,H);
+    ctx.fillStyle='rgba(0,255,0,0.25)'; ctx.font=`${H*0.018}px "Courier New"`; ctx.textAlign='center';
+    ctx.fillText('← SAFE ZONE',W*0.22,H*0.2);
+
+    // Rabbit
+    if(this.phase==='alive'||this.phase==='waiting'){
+      ctx.font=`${H*0.1}px serif`; ctx.textAlign='center';
+      ctx.fillText('🐰',this.rx*W,H*0.72-this.ry);
+      if(this.phase==='alive'){
+        ctx.fillStyle='rgba(255,0,0,0.9)';
+        ctx.beginPath(); ctx.arc(this.rx*W-7,H*0.665-this.ry,3.5,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(this.rx*W+7,H*0.665-this.ry,3.5,0,Math.PI*2); ctx.fill();
+        // Target reticle on rabbit
+        ctx.strokeStyle='rgba(255,215,0,0.5)'; ctx.lineWidth=2;
+        const tr=H*0.065;
+        ctx.beginPath(); ctx.arc(this.rx*W,H*0.69-this.ry,tr,0,Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(this.rx*W-tr-6,H*0.69-this.ry); ctx.lineTo(this.rx*W+tr+6,H*0.69-this.ry); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(this.rx*W,H*0.69-this.ry-tr-6); ctx.lineTo(this.rx*W,H*0.69-this.ry+tr+6); ctx.stroke();
+      }
+    } else {
+      ctx.font=`${H*0.08}px serif`; ctx.textAlign='center';
+      ctx.fillText('💀',this.rx*W,H*0.72);
+    }
+
+    // Grenade in flight with arc preview
+    if(this.grenadeActive){
+      // Draw arc preview (dotted)
+      ctx.strokeStyle='rgba(255,215,0,0.35)'; ctx.lineWidth=1.5; ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.moveTo(this.gx,this.gy);
+      let px=this.gx, py=this.gy, pvx=this.gvx, pvy=this.gvy;
+      for(let i=0;i<20;i++){
+        pvy-=0.55; px+=pvx; py-=pvy;
+        ctx.lineTo(px,py);
+        if(py>H*0.74) break;
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      // Grenade itself
+      ctx.fillStyle='#ffd700';
+      ctx.beginPath(); ctx.arc(this.gx,this.gy,11,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#b8860b'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='#555'; ctx.fillRect(this.gx-2,this.gy-17,4,9);
+      // Spin pin
+      const spinA=(G.frame*0.2)%(Math.PI*2);
+      ctx.strokeStyle='#999'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(this.gx,this.gy-14,4,spinA,spinA+Math.PI); ctx.stroke();
+    }
+
+    // Hint
+    if(this.phase==='alive' && this.grenadeCount===0){
+      ctx.fillStyle='rgba(255,200,100,0.75)';
+      ctx.font=`${H*0.021}px "Courier New"`; ctx.textAlign='center';
+      ctx.fillText('Stay LEFT → aim at reticle → TAP 💣 THROW',W*0.5,H*0.87);
+    }
+  },
+  action(){
+    if(this.phase==='waiting') return floatQuote("Wait... Tim is still warning you!", G.ax*W, H*0.44);
+    if(this.phase!=='alive') return;
+    if(G.ax>0.48) return arthurQuote("Get back to the safe zone first!");
+    if(this.grenadeActive) return floatQuote("Grenade already in the air!", G.ax*W, H*0.44);
+    this.grenadeActive=true; this.grenadeCount++;
+    this.gx=G.ax*W+25; this.gy=H*0.62;
+    const tx=this.rx*W;
+    const dist=tx-this.gx;
+    this.gvx=dist/28;
+    this.gvy=13;
+    this.gvx_acc=null;
+    SFX.boom();
+    G.swinging=true; G.swingT=0; setTimeout(()=>G.swinging=false,400);
+  }
+};
+
+// ── SCENE 6: Castle Aargh / Ending ────────────────
+const SCENE_ENDING = {
+  name:'CASTLE AAARRGH',
+  cutscene:{ num:'Scene VII', title:'Castle Aaarrgh!', quote:'"We\'re the knights who say... we made it!" Walk to the glowing Grail and claim your prize. Whatever happens next is none of your business.', hint:'🏆 Walk to the castle and claim the Holy Grail!' },
+  approached:false,
+  setup(){
+    this.approached=false;
+    document.getElementById('btn-action').innerHTML='🏆 CLAIM THE GRAIL<span>victory!</span>';
+  },
+  draw(){
+    drawSky('#dda060','#ff8844');
+    drawHill(W*0.15,H*0.72,W*0.45,H*0.28,'#5a7a30');
+    drawHill(W*0.85,H*0.72,W*0.35,H*0.2,'#4a6a28');
+    drawGround(H*0.72,'#5a8a40','#3a5a20');
+    // Grand Castle
+    drawCastle(W*0.44,H*0.72,W*0.28,'#888','#777');
+    drawCastle(W*0.62,H*0.72,W*0.18,'#777','#666');
+    // Grail glow
+    const gx=W*0.58, gy=H*0.5;
+    ctx.fillStyle='rgba(255,215,0,0.3)';
+    ctx.beginPath(); ctx.arc(gx,gy,H*0.08,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,215,0,0.15)';
+    ctx.beginPath(); ctx.arc(gx,gy,H*0.14,0,Math.PI*2); ctx.fill();
+    ctx.font=`${H*0.08}px serif`;
+    ctx.textAlign='center';
+    ctx.fillText('🏆',gx,gy+H*0.03);
+    // Police car (ending gag)
+    if(this.approached){
+      ctx.font=`${H*0.07}px serif`;
+      ctx.fillText('🚔',W*0.08,H*0.72);
+    }
+  },
+  action(){
+    if(G.ax<0.42) return arthurQuote("I can see the Grail!");
+    if(!this.approached){
+      this.approached=true;
+      arthurQuote("We have found... the Holy Grail!");
+      addScore(200); SFX.victory();
+      setTimeout(()=>floatQuote("IT'S ONLY A MODEL...", W*0.58, H*0.45),1200);
+      setTimeout(()=>floatQuote("🚔 Stop in the name of the law!", W*0.3, H*0.55),2400);
+      setTimeout(()=>startCredits(),4000);
+    }
+  }
+};
+
+// ═══════════════════════════════════════════════════
+// SCENE MANAGER
+// ═══════════════════════════════════════════════════
+const SCENES = [
+  SCENE_PEASANTS,
+  SCENE_BLACK_KNIGHT,
+  SCENE_BRIDGE,
+  SCENE_NI,
+  SCENE_FRENCH,
+  SCENE_RABBIT,
+  SCENE_ENDING
+];
+
+// ── CUTSCENE ENGINE ────────────────────────────────
+function showCutscene(sceneIdx, onDone){
+  const s=SCENES[sceneIdx];
+  const cs=s.cutscene||{num:'',title:s.name||'',quote:'',hint:''};
+  const el=document.getElementById('cutscene');
+  document.getElementById('cutscene-num').textContent=cs.num;
+  document.getElementById('cutscene-title').textContent=cs.title;
+  document.getElementById('cutscene-quote').textContent=cs.quote;
+  document.getElementById('cutscene-hint').textContent=cs.hint;
+  const cdEl=document.getElementById('cutscene-countdown');
+  el.style.display='flex';
+  let count=3;
+  cdEl.textContent=count;
+  const tick=setInterval(()=>{
+    count--;
+    if(count>0){ cdEl.textContent=count; SFX.coconut(); }
+    else {
+      clearInterval(tick);
+      cdEl.textContent='GO!';
+      setTimeout(()=>{ el.style.display='none'; onDone(); },500);
+    }
+  },1000);
+}
+
+function loadScene(idx){
+  G.scene=idx; G.locked=false; G.stunned=false; G.frame=0;
+  G.ax=0.06;  // always start Arthur far left
+  G.duckHeld=false;
+  // Hide all overlays
+  document.getElementById('ni-ui').style.display='none';
+  document.getElementById('bridge-ui').style.display='none';
+  document.getElementById('scene-banner').style.display='none';
+  document.getElementById('duck-indicator').style.display='none';
+  document.getElementById('cutscene').style.display='none';
+  // Clear particles & projectiles
+  particles.length=0;
+  if(SCENE_FRENCH.projectiles) SCENE_FRENCH.projectiles=[];
+
+  // Always reset buttons to defaults before each scene sets its own
+  document.getElementById('btn-left').innerHTML='←<span>stride</span>';
+  document.getElementById('btn-right').innerHTML='→<span>stride</span>';
+  document.getElementById('btn-action').innerHTML='⚔️ SWING<span>action</span>';
+
+  const s=SCENES[idx];
+  currentScene=s;
+  document.getElementById('scene-title').textContent=s.name||'';
+
+  // Show cutscene card, then setup
+  showCutscene(idx, ()=>{ s.setup(); });
+}
+
+function nextScene(){
+  if(G.scene+1>=SCENES.length){ startCredits(); return; }
+  loadScene(G.scene+1);
+}
+
+function deathReset(){
+  SFX.scream();
+  showBanner('YOU HAVE DIED!\n"\'Tis but a scratch!" — Try again...', 1800);
+  setHP(100); G.ax=0.06;
+  setTimeout(()=>loadScene(G.scene),2200);
+}
+
+// ═══════════════════════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════════════════════
+function loop(){
+  rafId=requestAnimationFrame(loop);
+  G.frame++;
+
+  // Walk animation
+  if(G.walkDir!==0) G.walkAnim+=0.18;
+  else G.walkAnim*=0.85;
+
+  // Swing timer
+  if(G.swinging){ G.swingT=Math.min(1,G.swingT+0.06); }
+
+  // Scene update
+  if(currentScene?.update) currentScene.update();
+
+  // Draw
+  ctx.clearRect(0,0,W,H);
+  if(currentScene?.draw) currentScene.draw();
+  updateParticles();
+  drawParticles();
+  drawArthur(G.ax, 0);
+}
+
+// ═══════════════════════════════════════════════════
+// CONTROLS
+// ═══════════════════════════════════════════════════
+function move(dir){
+  if(G.stunned) return;
+  // In French scene, left=jump, right=duck
+  if(G.scene===4){
+    if(dir===-1) SCENE_FRENCH.doJump();
+    else SCENE_FRENCH.doDuck();
+    return;
+  }
+  G.ax=Math.max(0.04,Math.min(0.88, G.ax+dir*0.04));
+  G.walkDir=dir;
+  SFX.coconut();
+}
+function stopMove(){ G.walkDir=0; }
+
+function doAction(){
+  if(G.stunned) return;
+  if(currentScene?.action) currentScene.action();
+}
+
+// Bind
+const btnL=document.getElementById('btn-left');
+const btnR=document.getElementById('btn-right');
+const btnA=document.getElementById('btn-action');
+
+btnL.addEventListener('touchstart',e=>{e.preventDefault();move(-1);},true);
+btnL.addEventListener('touchend',e=>{e.preventDefault();stopMove();},true);
+btnR.addEventListener('touchstart',e=>{e.preventDefault();move(1);},true);
+btnR.addEventListener('touchend',e=>{e.preventDefault();stopMove();},true);
+// Action: in French scene, holding = duck; short tap or other scenes = action
+btnA.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  G.duckHeld=true;
+  G._actionPressTime=Date.now();
+},true);
+btnA.addEventListener('touchend',e=>{
+  e.preventDefault();
+  G.duckHeld=false;
+  const held=Date.now()-G._actionPressTime;
+  if(held<300) doAction(); // short tap = action
+},true);
+btnL.addEventListener('mousedown',e=>{e.preventDefault();move(-1);});
+btnL.addEventListener('mouseup',e=>{e.preventDefault();stopMove();});
+btnR.addEventListener('mousedown',e=>{e.preventDefault();move(1);});
+btnR.addEventListener('mouseup',e=>{e.preventDefault();stopMove();});
+btnA.addEventListener('mousedown',e=>{e.preventDefault();G.duckHeld=true;G._actionPressTime=Date.now();});
+btnA.addEventListener('mouseup',e=>{
+  e.preventDefault();G.duckHeld=false;
+  if(Date.now()-G._actionPressTime<300) doAction();
+});
+
+// Hold-to-move
+let holdL=false,holdR=false;
+setInterval(()=>{
+  if(holdL) move(-1);
+  if(holdR) move(1);
+},80);
+btnL.addEventListener('touchstart',()=>holdL=true,true);
+btnL.addEventListener('touchend',()=>holdL=false,true);
+btnR.addEventListener('touchstart',()=>holdR=true,true);
+btnR.addEventListener('touchend',()=>holdR=false,true);
+btnL.addEventListener('mousedown',()=>holdL=true);
+btnL.addEventListener('mouseup',()=>holdL=false);
+btnR.addEventListener('mousedown',()=>holdR=true);
+btnR.addEventListener('mouseup',()=>holdR=false);
+
+// NI buttons
+[0,1,2].forEach(i=>{
+  const b=document.getElementById(`ni-${i+1}`);
+  b.addEventListener('touchstart',e=>{e.preventDefault();SCENE_NI.press(i);},true);
+  b.addEventListener('mousedown',e=>{e.preventDefault();SCENE_NI.press(i);});
+});
+
+// ═══════════════════════════════════════════════════
+// CREDITS
+// ═══════════════════════════════════════════════════
+function startCredits(){
+  cancelAnimationFrame(rafId);
+  document.getElementById('game').style.display='none';
+  const cr=document.getElementById('credits');
+  cr.style.display='block';
+  const lines=[
+    `<span class="cred-gold">⚔️ FINAL SCORE: ${G.score} points ⚔️</span>`,
+    "Directed by 40 specially-trained Ecuadorian Mountain Llamas",
+    "Executive Producer: <em>Patsy's Coconuts Ltd.</em>",
+    "<span class='cred-gold'>The Black Knight has declared a DRAW</span>",
+    "Special visual effects by a man in Shrewsbury called Gerald",
+    "Møøse wrangler — Biggus Dickus",
+    "<span class='cred-moose'>No møøse were harmed in the making of this film</span>",
+    "Screenplay by King Arthur's left foot",
+    "The producers wish to apologize for the number of jokes in 5/4 time",
+    "<span class='cred-gold'>NI! NI! NI! NI! NI!</span>",
+    "Those responsible for the credits have been sacked",
+    "Those responsible for sacking the people who sacked the people have also been sacked",
+    "Catering: A nice shrubbery (one that looks nice and not too expensive)",
+    "The Holy Hand Grenade of Antioch: first count to three",
+    "<span class='cred-moose'>...thou shalt not count to two... nor four...</span>",
+    "IT'S JUST A MODEL",
+    "<span class='cred-gold'>We apologize again for the fault in the credits. Those responsible have been sacked.</span>",
+    "STOP THAT! IT'S SILLY!",
+    "<em>A møøse once bit my sister...</em>",
+    "THE END... or is it? (It is.)",
+    "<span class='cred-gold'>Thanks for playing! Ni!</span>",
+  ];
+  const inner=document.getElementById('credits-inner');
+  inner.innerHTML='';
+  lines.forEach(l=>{
+    const d=document.createElement('div'); d.className='cred-line';
+    d.innerHTML=l; inner.appendChild(d);
+  });
+  let pos=100;
+  const tick=setInterval(()=>{
+    pos-=0.1;
+    inner.style.transform=`translateY(${pos}vh)`;
+    if(pos<-200) clearInterval(tick);
+  },16);
+  cr.addEventListener('click',()=>{
+    clearInterval(tick);
+    cr.style.display='none';
+    document.getElementById('title').style.display='flex';
+    G.score=0; G.hp=100; G.ax=0.22; G.scene=0;
+    document.getElementById('score-display').textContent='0 pts';
+    document.getElementById('hp-fill').style.width='100%';
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// TITLE SCREEN & STARS
+// ═══════════════════════════════════════════════════
+const starWrap=document.getElementById('title-stars');
+for(let i=0;i<60;i++){
+  const s=document.createElement('div'); s.className='star';
+  const sz=0.5+Math.random()*2;
+  s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;--delay:${Math.random()*4}s;`;
+  starWrap.appendChild(s);
+}
+
+document.getElementById('title').addEventListener('click',()=>{
+  initAudio();
+  document.getElementById('title').style.display='none';
+  document.getElementById('game').style.display='flex';
+  resize();
+  loadScene(0);
+  loop();
+  SFX.coconut();
+});
+</script>
+
+</body>
+</html>
